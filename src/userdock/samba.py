@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import pwd
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+from userdock._samba_admin.commands import CommandRunner
+from userdock._samba_admin.paths import detect_smb_conf, samba_config_override
 
 SECTION_RE = re.compile(r"^\s*\[([^]]+)]\s*(?:[#;].*)?$")
 OPTION_RE = re.compile(r"^\s*([^#;\s][^=]*?)\s*=\s*(.*?)\s*$")
@@ -33,19 +34,14 @@ class SambaUser:
 
 
 def detect_samba_config() -> Path | None:
-    override = os.environ.get("USERDOCK_SAMBA_CONFIG") or os.environ.get(
-        "SAMBACTL_CONFIG"
-    )
-    if override:
-        return Path(override).expanduser().resolve()
-    for candidate in (Path("/etc/samba/smb.conf"), Path("/usr/local/etc/smb.conf")):
-        if candidate.is_file():
-            return candidate
-    return None
+    try:
+        return detect_smb_conf(CommandRunner())
+    except OSError:
+        return None
 
 
 def group_share_policy(group: str) -> dict[str, str]:
-    """Return sambactl's collaborative group-share permission policy."""
+    """Return the collaborative group-share permission policy."""
     return {
         "read only": "no",
         "guest ok": "no",
@@ -154,14 +150,5 @@ def parse_samba_users(output: str) -> list[SambaUser]:
 
 
 def list_samba_users() -> list[SambaUser]:
-    try:
-        result = subprocess.run(
-            ("pdbedit", "-L", "-v"),
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return []
-    return parse_samba_users(result.stdout) if result.returncode == 0 else []
+    result = CommandRunner(samba_config_override()).run(("pdbedit", "-L", "-v"), timeout=10)
+    return parse_samba_users(result.stdout) if result.ok else []

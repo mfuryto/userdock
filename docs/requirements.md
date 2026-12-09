@@ -12,6 +12,9 @@ defined.
 - Debian and Ubuntu packages first, followed by other package formats
 - Future GitHub repository
 
+Access inspection and reports work locally in UserDock. Cross-project
+integration is outside the plan. JSON output is deferred.
+
 ## Distribution support
 
 UserDock should avoid assuming that every Linux system has Debian-specific

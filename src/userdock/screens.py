@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from textual import events
 from textual.app import ComposeResult
@@ -19,6 +19,9 @@ from textual.widgets import (
     SelectionList,
     Static,
 )
+
+from userdock.access import AccessError, check_access, resource_access, simulate_access
+from userdock.audit import audit_access
 
 
 class Dialog(ModalScreen[object]):
@@ -79,6 +82,112 @@ class NameDialog(Dialog):
 
     def _apply(self) -> None:
         self.dismiss(self.query_one("#name", Input).value.strip())
+
+
+class AccessDialog(Dialog):
+    DEFAULT_CSS = """
+    AccessDialog VerticalScroll { height: auto; max-height: 16; }
+    AccessDialog #simulation-fields { height: 4; }
+    AccessDialog #simulation-fields > Vertical { width: 1fr; }
+    """
+
+    def __init__(
+        self, username: str | None = None, *, mode: Literal["check", "simulate", "audit"] = "check"
+    ) -> None:
+        super().__init__()
+        self.username = username
+        self.mode = mode
+
+    def compose(self) -> ComposeResult:
+        title, button = {
+            "check": ("Resource access", "Check"),
+            "simulate": ("Simulate access changes", "Simulate"),
+            "audit": ("Access audit", "Audit"),
+        }[self.mode]
+        if self.username is not None:
+            title = f"Check access for {self.username!a}"
+        with Vertical():
+            yield Label(
+                title,
+                classes="dialog-title",
+                markup=False,
+            )
+            yield Input(placeholder="Absolute path", id="access-path")
+            if self.mode == "simulate":
+                with Horizontal(id="simulation-fields"):
+                    with Vertical():
+                        yield Label("Owner")
+                        yield Input(placeholder="Name or UID", id="simulation-owner")
+                    with Vertical():
+                        yield Label("Group")
+                        yield Input(placeholder="Name or GID", id="simulation-group")
+                    with Vertical():
+                        yield Label("Mode")
+                        yield Input(placeholder="Octal, e.g. 0640", id="simulation-mode")
+            with Horizontal():
+                yield Button(
+                    button,
+                    id="access-check",
+                    variant="primary",
+                )
+                yield Button("Close", id="access-close")
+            with VerticalScroll(id="access-scroll"):
+                yield Static("", id="access-result", markup=False)
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        self._submit()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "access-check":
+            self._submit()
+        else:
+            self.dismiss(None)
+
+    def _submit(self) -> None:
+        path = self.query_one("#access-path", Input).value
+        try:
+            if self.mode == "simulate":
+                result = simulate_access(
+                    path,
+                    owner=self.query_one("#simulation-owner", Input).value or None,
+                    group=self.query_one("#simulation-group", Input).value or None,
+                    mode=self.query_one("#simulation-mode", Input).value or None,
+                )
+            elif self.mode == "audit":
+                result = audit_access(path)
+            elif self.username is None:
+                result = resource_access(path)
+            else:
+                result = str(check_access(self.username, path))
+        except AccessError as error:
+            self.query_one("#access-result", Static).update(str(error))
+            return
+        self.query_one("#access-result", Static).update(result)
+        if self.username is None:
+            scroll = self.query_one("#access-scroll", VerticalScroll)
+            scroll.scroll_home(animate=False)
+            scroll.focus()
+
+
+class PrivilegeDialog(Dialog):
+    DEFAULT_CSS = """
+    PrivilegeDialog VerticalScroll { height: auto; max-height: 16; }
+    """
+
+    def __init__(self, report: str) -> None:
+        super().__init__()
+        self.report = report
+
+    def compose(self) -> ComposeResult:
+        with Vertical():
+            with VerticalScroll():
+                yield Static(self.report, id="privilege-result", markup=False)
+            with Horizontal():
+                yield Button("Close")
+
+    def on_button_pressed(self) -> None:
+        self.dismiss(None)
 
 
 @dataclass(frozen=True, slots=True)

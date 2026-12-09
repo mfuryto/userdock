@@ -7,9 +7,12 @@ import sys
 from collections.abc import Sequence
 
 from userdock import __version__
+from userdock.access import AccessError, check_access, resource_access, simulate_access
 from userdock.accounts import get_user, list_groups, list_users
+from userdock.audit import audit_access
 from userdock.models import GroupCategory
 from userdock.platform import detect_platform, is_linux
+from userdock.privileged import privileged_access
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +47,24 @@ def build_parser() -> argparse.ArgumentParser:
     groups_list.add_argument(
         "--system", action="store_true", help="Include internal system groups"
     )
+    access = commands.add_parser("access", help="Check one user's access to a path")
+    access.add_argument("user", metavar="USER")
+    access.add_argument("path", metavar="PATH")
+    resource = commands.add_parser("resource-access", help="Show who can access a path")
+    resource.add_argument("path", metavar="PATH")
+    privileged = commands.add_parser(
+        "privileged-access", help="Inspect one user's privileged access"
+    )
+    privileged.add_argument("user", metavar="USER")
+    simulation = commands.add_parser(
+        "simulate-access", help="Preview the access impact of ownership and mode changes"
+    )
+    simulation.add_argument("path", metavar="PATH")
+    simulation.add_argument("--owner", metavar="USER_OR_UID")
+    simulation.add_argument("--group", metavar="GROUP_OR_GID")
+    simulation.add_argument("--mode", metavar="OCTAL")
+    audit = commands.add_parser("audit-access", help="Report access findings for one path")
+    audit.add_argument("path", metavar="PATH")
     return parser
 
 
@@ -123,5 +144,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _users_show(args.name)
     if args.command == "groups" and args.groups_command == "list":
         return _groups_list(args.system)
+    if args.command in {
+        "access", "resource-access", "privileged-access", "simulate-access", "audit-access",
+    }:
+        try:
+            if args.command == "access":
+                print(check_access(args.user, args.path))
+            elif args.command == "resource-access":
+                print(resource_access(args.path))
+            elif args.command == "privileged-access":
+                print(privileged_access(args.user))
+            elif args.command == "simulate-access":
+                print(simulate_access(
+                    args.path, owner=args.owner, group=args.group, mode=args.mode
+                ))
+            else:
+                print(audit_access(args.path))
+        except AccessError as error:
+            print(error, file=sys.stderr)
+            return 2
+        return 0
     parser.error("unsupported command")
     return 2

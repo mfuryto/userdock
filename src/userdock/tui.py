@@ -7,12 +7,15 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, TabPane
 
+from userdock.access import AccessError
 from userdock.accounts import get_user, list_groups, list_users, login_allowed
 from userdock.admin import AccountAdmin, AdminError, available_shells, detect_nologin
 from userdock.models import GroupCategory
 from userdock.platform import detect_platform, is_linux
+from userdock.privileged import privileged_access
 from userdock.samba import detect_samba_config, list_samba_shares, list_samba_users
 from userdock.screens import (
+    AccessDialog,
     ConfirmDeleteDialog,
     ConfirmDialog,
     DeleteResult,
@@ -21,6 +24,7 @@ from userdock.screens import (
     NameDialog,
     PasswordDialog,
     PasswordResult,
+    PrivilegeDialog,
     SambaShareDialog,
     SambaShareFormResult,
     SambaUserFormResult,
@@ -91,6 +95,11 @@ class UserDockApp(App[None]):
         Binding("e", "edit_record", "Edit"),
         Binding("l", "lock_user", "Lock / unlock"),
         Binding("p", "set_password", "Set password"),
+        Binding("a", "check_access", "Check access"),
+        Binding("i", "privileged_access", "Privileged access"),
+        Binding("v", "resource_access", "Resource access"),
+        Binding("m", "simulate_access", "Simulate access"),
+        Binding("u", "audit_access", "Audit access"),
         Binding("d", "delete_record", "Delete"),
         Binding("delete", "delete_record", "Delete", show=False),
         Binding("enter", "open_record", "Open"),
@@ -176,7 +185,7 @@ class UserDockApp(App[None]):
         if self.live_samba is None:
             shares_table.add_row("Samba is not installed", "", "", "", "", "")
         else:
-            for share in list_samba_shares():
+            for share in self._samba_shares():
                 shares_table.add_row(
                 share.name,
                 share.share_type,
@@ -188,7 +197,7 @@ class UserDockApp(App[None]):
                 )
 
         support = "Ready" if is_linux() and platform.distro_family != "unknown" else "Limited"
-        samba_config = detect_samba_config()
+        samba_config = getattr(self.live_samba, "config_path", None) or detect_samba_config()
         self.query_one("#system-details", Static).update(
             "\n".join(
                 (
@@ -264,6 +273,10 @@ class UserDockApp(App[None]):
         tab = tabs.first().active if len(tabs) else "users-tab"
         if action in {"set_password", "lock_user"}:
             return tab == "users-tab"
+        if action in {"check_access", "privileged_access"}:
+            return tab == "users-tab" and self.admin.can_change
+        if action in {"resource_access", "simulate_access", "audit_access"}:
+            return self.admin.can_change
         if action == "toggle_system":
             return tab in {"users-tab", "groups-tab"}
         if action == "open_record":
@@ -273,6 +286,9 @@ class UserDockApp(App[None]):
                 tab == "samba-shares-tab" and self.live_samba is not None
             )
         return True
+
+    def _samba_shares(self):
+        return list_samba_shares(getattr(self.live_samba, "config_path", None))
 
     def _selected_name(self, table_id: str) -> str | None:
         table = self.query_one(table_id, DataTable)
@@ -458,7 +474,7 @@ class UserDockApp(App[None]):
         if self._active_tab() == "samba-shares-tab":
             name = self._selected_name("#samba-shares-table")
             share = next(
-                (item for item in list_samba_shares() if item.name == name), None
+                (item for item in self._samba_shares() if item.name == name), None
             )
             if share is None:
                 self.notify("Select a Samba share", severity="warning")
@@ -556,7 +572,7 @@ class UserDockApp(App[None]):
         old_home = user.home
         samba_user = next((item for item in list_samba_users() if item.name == old_name), None)
         private_share = next(
-            (item for item in list_samba_shares() if item.name == old_name and item.path == old_home),
+            (item for item in self._samba_shares() if item.name == old_name and item.path == old_home),
             None,
         )
         changed = self._change(
@@ -725,7 +741,7 @@ class UserDockApp(App[None]):
         if result and result.confirmed:
             if result.remove_home and self.live_samba is not None:
                 private = next(
-                    (share for share in list_samba_shares() if share.name == name and share.path == home),
+                    (share for share in self._samba_shares() if share.name == name and share.path == home),
                     None,
                 )
                 if private is not None:
@@ -759,6 +775,7 @@ class UserDockApp(App[None]):
         usernames = tuple(
             user.name for user in list_users(platform) if not user.is_system
         )
+
         self.push_screen(
             MembershipDialog(
                 group.name,
@@ -771,6 +788,38 @@ class UserDockApp(App[None]):
             ),
             lambda _: self.refresh_data(),
         )
+
+    def action_check_access(self) -> None:
+        if len(self.screen_stack) == 1 and self._active_tab() == "users-tab":
+            name = self._selected_name("#users-table")
+            if name and self.admin.can_change:
+                self.push_screen(AccessDialog(name))
+
+    def action_resource_access(self) -> None:
+        if len(self.screen_stack) == 1 and self.admin.can_change:
+            self.push_screen(AccessDialog())
+
+    def action_simulate_access(self) -> None:
+        if len(self.screen_stack) == 1 and self.admin.can_change:
+            self.push_screen(AccessDialog(mode="simulate"))
+
+    def action_audit_access(self) -> None:
+        if len(self.screen_stack) == 1 and self.admin.can_change:
+            self.push_screen(AccessDialog(mode="audit"))
+
+    def action_privileged_access(self) -> None:
+        if len(self.screen_stack) > 1 or not self.admin.can_change:
+            return
+        if self._active_tab() != "users-tab":
+            return
+        name = self._selected_name("#users-table")
+        if name:
+            try:
+                report = privileged_access(name)
+            except AccessError as error:
+                self.notify(str(error), severity="error")
+            else:
+                self.push_screen(PrivilegeDialog(report))
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         if event.data_table.id == "groups-table":

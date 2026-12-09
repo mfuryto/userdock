@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Moved Samba configuration and account administration into UserDock's own
+  runtime and release builds. Samba remains optional and uses the host's tools.
+- Fixed Samba account renaming on Debian's Samba 4.17. The replacement
+  account is verified before removing the old one, and the password hash is
+  passed through an anonymous memory file.
+
 ## 1.1.2 - 2026-09-04
 
 - Kept focused user-form controls visible on Ubuntu 22.04 and Python 3.10

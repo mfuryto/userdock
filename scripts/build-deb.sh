@@ -19,6 +19,7 @@ mkdir -p \
   "$package_root/usr/share/man/man1"
 
 install -m 0755 "$binary" "$package_root/usr/bin/userdock"
+install -m 0644 "$project_dir/src/userdock/_samba_admin/LICENSE" "$package_root/usr/share/doc/userdock/copyright"
 install -m 0644 "$project_dir/README.md" "$package_root/usr/share/doc/userdock/README.md"
 install -m 0644 "$project_dir/CHANGELOG.md" "$package_root/usr/share/doc/userdock/changelog"
 gzip -n -9 "$package_root/usr/share/doc/userdock/changelog"

@@ -1,0 +1,15 @@
+[Unit]
+Description=UserDock live Samba validation
+Requires=smbd.service
+After=smbd.service
+
+[Service]
+Type=oneshot
+ExecStart=/lab/run.sh
+StandardOutput=journal+console
+StandardError=journal+console
+Environment=USERDOCK_SAMBA_TEST_VM=1
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

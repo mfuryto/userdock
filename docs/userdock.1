@@ -12,12 +12,70 @@ userdock \- manage local Linux users and groups
 .B sudo userdock groups list
 .br
 .B sudo userdock system doctor
+.br
+.B sudo userdock access
+.I USER /absolute/path
+.br
+.B sudo userdock resource-access
+.I /absolute/path
+.br
+.B sudo userdock privileged-access
+.I USER
+.br
+.B sudo userdock simulate-access
+.I /absolute/path
+.RB [ --owner
+.IR USER_OR_UID ]
+.RB [ --group
+.IR GROUP_OR_GID ]
+.RB [ --mode
+.IR OCTAL ]
+.br
+.B sudo userdock audit-access
+.I /absolute/path
 .SH DESCRIPTION
 UserDock is a keyboard-first terminal interface and command-line tool for
 administering local Linux users, groups, login shells, supplementary group
 memberships, and account access.
 .PP
 UserDock requires effective root privileges and is never installed setuid.
+.PP
+The access command checks one existing regular file or directory using the
+account's UID and system-resolved groups. In the Users tab, press
+.B a
+to open the same check. The report evaluates mode bits, POSIX access ACLs,
+and relevant mount restrictions. It follows ordinary symbolic links and
+checks removal of a final link separately from access to its target.
+Broken links, loops, system links, and unavailable metadata can make a check incomplete.
+Runtime authorization can also depend on process credentials and security policy.
+.PP
+The resource-access command reports allowed and incomplete operations for
+a bounded set of local and referenced accounts. It uses the same path inspection
+and permission checks as the access command. The report marks account coverage
+as incomplete and lists lookup failures. In the TUI, press
+.B v
+to open the resource report.
+.PP
+The privileged-access command shows one account's native sudo policy listing,
+known administrative group memberships, and matching identities in loaded
+systemd system services. It runs read-only queries with time and output limits.
+In the Users tab, select an account and press
+.B i
+to open the report.
+.PP
+The simulate-access command compares current and proposed owner, group,
+and mode for one resolved target without changing the filesystem. Specify
+at least one proposal. The report lists gains, losses, and uncertain
+operations for evaluated accounts. In the TUI, press
+.B m
+to enter a proposal.
+.PP
+The audit-access command inspects one resolved file or directory for
+world-writable mode, unresolved ownership, and setuid or setgid bits.
+It reports relevant sticky-bit and mount context and performs no recursive scan.
+In the TUI, press
+.B u
+to open the audit.
 .SH OPTIONS
 .TP
 .B --help

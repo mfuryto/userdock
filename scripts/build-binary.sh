@@ -8,18 +8,7 @@ cd "$project_dir"
   --clean \
   --onefile \
   --name userdock \
-  --paths "$project_dir/../sambactl" \
-  --hidden-import sambactl.backup \
-  --hidden-import sambactl.models \
-  --hidden-import sambactl.paths \
-  --hidden-import sambactl.samba.config \
-  --hidden-import sambactl.samba.service \
-  --hidden-import sambactl.samba.shares \
-  --hidden-import sambactl.samba.users \
-  --hidden-import sambactl.samba.validation \
-  --hidden-import sambactl.system.commands \
-  --hidden-import sambactl.system.filesystem \
-  --hidden-import sambactl.system.identity \
-  --hidden-import sambactl.transaction \
+  --paths "$project_dir/src" \
+  --add-data "$project_dir/src/userdock/_samba_admin/LICENSE:userdock/_samba_admin" \
   --collect-all textual \
   src/userdock/__main__.py
