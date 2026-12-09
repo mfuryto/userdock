@@ -1,0 +1,14 @@
+[Unit]
+Description=UserDock Jammy package validation
+After=smbd.service
+Requires=smbd.service
+
+[Service]
+Type=oneshot
+ExecStart=/lab/run.sh
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=160
+
+[Install]
+WantedBy=multi-user.target
