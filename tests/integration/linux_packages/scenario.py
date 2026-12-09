@@ -1,4 +1,4 @@
-"""Test the published Debian packages in a disposable Ubuntu VM."""
+"""Test the published Debian packages in a disposable Linux VM."""
 
 import errno
 import fcntl
@@ -34,7 +34,7 @@ def checked(*args, input_text=None):
     return result.stdout
 
 
-def install(version, ubuntu_version):
+def install(version, expected_os):
     filename = f"/lab/packages/userdock_{version}_amd64.deb"
     print(checked("apt-get", "-y", "install", filename).strip())
     fields = checked(
@@ -45,7 +45,7 @@ def install(version, ubuntu_version):
     )
     assert fields.split() == ["ii", version, "amd64"], fields
     assert checked("/usr/bin/userdock", "--version").strip() == f"userdock {version}"
-    assert f"Ubuntu {ubuntu_version}" in checked(
+    assert expected_os in checked(
         "/usr/bin/userdock", "system", "doctor"
     )
     assert Path("/usr/share/man/man1/userdock.1.gz").is_file()
@@ -199,22 +199,24 @@ def main():
     product = Path("/sys/class/dmi/id/product_name")
     if (
         not product.is_file()
-        or product.read_text().strip() != "UserDockUbuntuPackageTest"
+        or product.read_text().strip() != "UserDockLinuxPackageTest"
     ):
-        raise SystemExit("Run this scenario through scripts/test-ubuntu-packages.sh.")
+        raise SystemExit("Run this scenario through scripts/test-linux-packages.sh.")
     assert Path("/proc/1/comm").read_text().strip() == "systemd"
     options = dict(
         arg.split("=", 1)
         for arg in Path("/proc/cmdline").read_text().split()
         if arg.startswith("userdock_")
     )
-    case, ubuntu_version = options["userdock_case"], options["userdock_ubuntu"]
+    case = options["userdock_case"]
+    distro, version = options["userdock_guest"].split(":")
     assert case in {"clean", "upgrade"}
-    assert ubuntu_version in {"22.04", "24.04", "26.04"}
+    distro_name = {"ubuntu": "Ubuntu", "debian": "Debian GNU/Linux"}[distro]
+    expected_os = f"{distro_name} {version}"
     os_release = Path("/etc/os-release").read_text().splitlines()
-    assert f'VERSION_ID="{ubuntu_version}"' in os_release and "ID=ubuntu" in os_release
+    assert f'VERSION_ID="{version}"' in os_release and f"ID={distro}" in os_release
     print(
-        f"Case: {case}; Ubuntu {ubuntu_version}; {checked('smbd', '--version').strip()}"
+        f"Case: {case}; {expected_os}; {checked('smbd', '--version').strip()}"
     )
     assert run("dpkg-query", "-W", "userdock").returncode != 0
     service_pid = checked(
@@ -223,16 +225,16 @@ def main():
     assert int(service_pid) > 1
 
     if case == "clean":
-        install(VERSION, ubuntu_version)
+        install(VERSION, expected_os)
         samba_fixture()
     else:
-        install("1.1.2", ubuntu_version)
+        install("1.1.2", expected_os)
         samba_fixture()
         smb_verify()
         tui_verify()
         before = snapshot()
         print("PASS pre-upgrade Samba authentication, shares, and UserDock 1.1.2 TUI")
-        install(VERSION, ubuntu_version)
+        install(VERSION, expected_os)
         assert snapshot() == before, (
             "Samba configuration, accounts, or shared data changed"
         )

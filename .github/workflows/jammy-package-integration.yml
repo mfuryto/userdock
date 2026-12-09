@@ -1,4 +1,4 @@
-name: Ubuntu package integration test
+name: Linux package integration test
 
 on:
   workflow_dispatch:
@@ -7,19 +7,19 @@ permissions:
   contents: read
 
 jobs:
-  ubuntu-packages:
-    name: Ubuntu package tests (${{ matrix.release }})
+  linux-packages:
+    name: Linux package tests (${{ matrix.release }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        release: [jammy, noble, resolute]
+        release: [jammy, noble, resolute, bookworm, trixie]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Test clean install and Samba data preservation during upgrade
         env:
-          UBUNTU_RELEASE: ${{ matrix.release }}
-        run: ./scripts/test-ubuntu-packages.sh "$UBUNTU_RELEASE"
+          TEST_RELEASE: ${{ matrix.release }}
+        run: ./scripts/test-linux-packages.sh "$TEST_RELEASE"

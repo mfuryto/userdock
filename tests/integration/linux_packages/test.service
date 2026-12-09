@@ -1,5 +1,5 @@
 [Unit]
-Description=UserDock Ubuntu package validation
+Description=UserDock Linux package validation
 After=smbd.service
 Requires=smbd.service
 

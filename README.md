@@ -255,23 +255,26 @@ test, then click **Run workflow** again. Open the resulting run to see the Samba
 and systemd test output. Starting the workflow requires write access to the
 repository. [GitHub Actions manual runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
-### Optional Ubuntu package integration tests
+### Optional Linux package integration tests
 
 On x86-64 Linux with Docker and `curl`, run:
 
 ```bash
-./scripts/test-ubuntu-packages.sh jammy
-./scripts/test-ubuntu-packages.sh noble
-./scripts/test-ubuntu-packages.sh resolute
+./scripts/test-linux-packages.sh jammy
+./scripts/test-linux-packages.sh noble
+./scripts/test-linux-packages.sh resolute
+./scripts/test-linux-packages.sh bookworm
+./scripts/test-linux-packages.sh trixie
 ```
 
 Use `jammy` for Ubuntu 22.04 LTS, `noble` for Ubuntu 24.04 LTS, and `resolute`
-for Ubuntu 26.04 LTS. The earlier `./scripts/test-jammy-packages.sh` command
-also runs the Jammy tests.
+for Ubuntu 26.04 LTS. Use `bookworm` for Debian 12 and `trixie` for Debian 13.
+The earlier `test-ubuntu-packages.sh` and `test-jammy-packages.sh` commands
+still work.
 
 The script downloads the published AMD64 packages for UserDock 1.1.2 and
 1.2.0 and checks their pinned SHA-256 sums. Each scenario boots from a fresh
-VM disk for the selected Ubuntu release. The guest runs real systemd and Samba,
+VM disk for the selected distribution. The guest runs real systemd and Samba,
 with SMB available on loopback. Allow several GB of Docker disk space and about 2 GB of
 available memory. The downloads and image build require network access.
 
@@ -279,18 +282,19 @@ available memory. The downloads and image build require network access.
   installed man page.
 - The upgrade test installs 1.1.2, creates two Samba shares and an active and
   a disabled account, and verifies them over SMB. After upgrading to 1.2.0,
-  it compares the Samba configuration, account records, file contents, and
-  permissions and repeats the SMB and UserDock checks.
+  it compares the Samba configuration, account records, file contents,
+  ownership, and permissions, then repeats the SMB and UserDock checks.
 
 The script prints the result of both scenarios and exits nonzero if either
 fails. The test container and VM disk are removed when the run ends.
 
-#### Run the Ubuntu package tests from GitHub
+#### Run the Linux package tests from GitHub
 
-Once the workflow is on the default branch, open **Actions → Ubuntu package
+Once the workflow is on the default branch, open **Actions → Linux package
 integration test → Run workflow**. Choose the branch that contains the test
-recipe and start the run. The workflow runs separate Jammy, Noble, and Resolute
-jobs, each with both scenarios and the two published package versions above.
+recipe and start the run. The workflow runs separate jobs for Jammy, Noble,
+Resolute, Bookworm, and Trixie. Each job runs both scenarios using the published
+packages.
 The regular push and pull request CI runs independently.
 
 ## Project layout
