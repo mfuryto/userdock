@@ -1,5 +1,5 @@
 [Unit]
-Description=UserDock Jammy package validation
+Description=UserDock Ubuntu package validation
 After=smbd.service
 Requires=smbd.service
 

@@ -255,18 +255,23 @@ test, then click **Run workflow** again. Open the resulting run to see the Samba
 and systemd test output. Starting the workflow requires write access to the
 repository. [GitHub Actions manual runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
-### Optional Jammy package integration test
+### Optional Ubuntu package integration tests
 
 On x86-64 Linux with Docker and `curl`, run:
 
 ```bash
-./scripts/test-jammy-packages.sh
+./scripts/test-ubuntu-packages.sh jammy
+./scripts/test-ubuntu-packages.sh noble
 ```
 
+The `jammy` option selects Ubuntu 22.04 LTS. The `noble` option selects
+Ubuntu 24.04 LTS. The earlier `./scripts/test-jammy-packages.sh` command also
+runs the Jammy tests.
+
 The script downloads the published AMD64 packages for UserDock 1.1.2 and
-1.2.0 and checks their pinned SHA-256 sums. It runs two separate boots from a
-fresh Ubuntu 22.04 VM disk. The guest runs real systemd and Samba, with SMB
-available on loopback. Allow several GB of Docker disk space and about 2 GB of
+1.2.0 and checks their pinned SHA-256 sums. Each scenario boots from a fresh
+VM disk for the selected Ubuntu release. The guest runs real systemd and Samba,
+with SMB available on loopback. Allow several GB of Docker disk space and about 2 GB of
 available memory. The downloads and image build require network access.
 
 - The clean-install test installs 1.2.0 with APT and checks the CLI, TUI, and
@@ -279,12 +284,13 @@ available memory. The downloads and image build require network access.
 The script prints the result of both scenarios and exits nonzero if either
 fails. The test container and VM disk are removed when the run ends.
 
-#### Run the Jammy test from GitHub
+#### Run the Ubuntu package tests from GitHub
 
-Once the workflow is on the default branch, open **Actions → Jammy package
+Once the workflow is on the default branch, open **Actions → Ubuntu package
 integration test → Run workflow**. Choose the branch that contains the test
-recipe and start the run. The workflow always uses the two published package
-versions above. The regular push and pull request CI runs independently.
+recipe and start the run. The workflow runs separate Jammy and Noble jobs, each
+with both scenarios and the two published package versions above. The regular
+push and pull request CI runs independently.
 
 ## Project layout
 

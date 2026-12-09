@@ -16,8 +16,8 @@ from pathlib import Path
 
 LAB = Path("/lab")
 CONFIG = Path("/etc/samba/smb.conf")
-ACTIVE = "udjammyactive"
-DISABLED = "udjammydisabled"
+ACTIVE = "udpackageactive"
+DISABLED = "udpackagedisabled"
 SHARES = {"RetainedDocs": LAB / "retained-docs", "RetainedTeam": LAB / "retained-team"}
 VERSION = "1.2.0"
 
@@ -34,7 +34,7 @@ def checked(*args, input_text=None):
     return result.stdout
 
 
-def install(version):
+def install(version, ubuntu_version):
     filename = f"/lab/packages/userdock_{version}_amd64.deb"
     print(checked("apt-get", "-y", "install", filename).strip())
     fields = checked(
@@ -45,13 +45,15 @@ def install(version):
     )
     assert fields.split() == ["ii", version, "amd64"], fields
     assert checked("/usr/bin/userdock", "--version").strip() == f"userdock {version}"
-    assert "Ubuntu 22.04" in checked("/usr/bin/userdock", "system", "doctor")
+    assert f"Ubuntu {ubuntu_version}" in checked(
+        "/usr/bin/userdock", "system", "doctor"
+    )
     assert Path("/usr/share/man/man1/userdock.1.gz").is_file()
     print(f"PASS APT installed {version} amd64, CLI starts and man page is present")
 
 
 def samba_fixture():
-    checked("groupadd", "udjammyshare")
+    checked("groupadd", "udpackageshare")
     password = secrets.token_hex(16)
     for name in ACTIVE, DISABLED:
         checked(
@@ -60,7 +62,7 @@ def samba_fixture():
             "--shell",
             "/bin/bash",
             "-G",
-            "udjammyshare",
+            "udpackageshare",
             name,
         )
         checked("smbpasswd", "-s", "-a", name, input_text=f"{password}\n{password}\n")
@@ -75,11 +77,11 @@ def samba_fixture():
             (directory / "marker.txt").write_text(f"{name} fixture data\n")
             os.chmod(directory, 0o2770)
             checked(
-                "chgrp", "udjammyshare", str(directory), str(directory / "marker.txt")
+                "chgrp", "udpackageshare", str(directory), str(directory / "marker.txt")
             )
             os.chmod(directory / "marker.txt", 0o640)
             config.write(
-                f"\n[{name}]\n    path = {directory}\n    read only = yes\n    valid users = @udjammyshare\n"
+                f"\n[{name}]\n    path = {directory}\n    read only = yes\n    valid users = @udpackageshare\n"
             )
     checked("testparm", "-s", str(CONFIG))
     checked("systemctl", "reload", "smbd.service")
@@ -178,7 +180,7 @@ def snapshot():
         CONFIG.read_bytes(),
         metadata(CONFIG),
         checked("getent", "passwd", ACTIVE, DISABLED),
-        checked("getent", "group", "udjammyshare"),
+        checked("getent", "group", "udpackageshare"),
         tuple(
             checked("pdbedit", "-L", "-w", "-u", name) for name in (ACTIVE, DISABLED)
         ),
@@ -195,18 +197,25 @@ def snapshot():
 
 def main():
     product = Path("/sys/class/dmi/id/product_name")
-    if not product.is_file() or product.read_text().strip() != "UserDockJammyTest":
-        raise SystemExit("Run this scenario through scripts/test-jammy-packages.sh.")
+    if (
+        not product.is_file()
+        or product.read_text().strip() != "UserDockUbuntuPackageTest"
+    ):
+        raise SystemExit("Run this scenario through scripts/test-ubuntu-packages.sh.")
     assert Path("/proc/1/comm").read_text().strip() == "systemd"
-    os_release = Path("/etc/os-release").read_text()
-    assert 'VERSION_ID="22.04"' in os_release and "ID=ubuntu" in os_release
-    case = next(
-        arg.split("=", 1)[1]
+    options = dict(
+        arg.split("=", 1)
         for arg in Path("/proc/cmdline").read_text().split()
-        if arg.startswith("userdock_case=")
+        if arg.startswith("userdock_")
     )
+    case, ubuntu_version = options["userdock_case"], options["userdock_ubuntu"]
     assert case in {"clean", "upgrade"}
-    print(f"Case: {case}; Ubuntu 22.04; {checked('smbd', '--version').strip()}")
+    assert ubuntu_version in {"22.04", "24.04"}
+    os_release = Path("/etc/os-release").read_text().splitlines()
+    assert f'VERSION_ID="{ubuntu_version}"' in os_release and "ID=ubuntu" in os_release
+    print(
+        f"Case: {case}; Ubuntu {ubuntu_version}; {checked('smbd', '--version').strip()}"
+    )
     assert run("dpkg-query", "-W", "userdock").returncode != 0
     service_pid = checked(
         "systemctl", "show", "smbd.service", "-p", "MainPID", "--value"
@@ -214,16 +223,16 @@ def main():
     assert int(service_pid) > 1
 
     if case == "clean":
-        install(VERSION)
+        install(VERSION, ubuntu_version)
         samba_fixture()
     else:
-        install("1.1.2")
+        install("1.1.2", ubuntu_version)
         samba_fixture()
         smb_verify()
         tui_verify()
         before = snapshot()
         print("PASS pre-upgrade Samba authentication, shares, and UserDock 1.1.2 TUI")
-        install(VERSION)
+        install(VERSION, ubuntu_version)
         assert snapshot() == before, (
             "Samba configuration, accounts, or shared data changed"
         )

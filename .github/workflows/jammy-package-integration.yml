@@ -1,4 +1,4 @@
-name: Jammy package integration test
+name: Ubuntu package integration test
 
 on:
   workflow_dispatch:
@@ -7,12 +7,19 @@ permissions:
   contents: read
 
 jobs:
-  jammy-packages:
+  ubuntu-packages:
+    name: Ubuntu package tests (${{ matrix.release }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [jammy, noble]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Test clean install and Samba data preservation during upgrade
-        run: ./scripts/test-jammy-packages.sh
+        env:
+          UBUNTU_RELEASE: ${{ matrix.release }}
+        run: ./scripts/test-ubuntu-packages.sh "$UBUNTU_RELEASE"
