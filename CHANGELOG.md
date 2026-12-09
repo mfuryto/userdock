@@ -1,12 +1,22 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-09
+
+- Added read-only access checks and resource reports in CLI and TUI, with POSIX
+  ACL evaluation and bounded symbolic link resolution.
+- Added privileged access reports for sudo policy, administrative groups, and
+  identities configured in loaded systemd services.
+- Added read-only simulation of owner, group, and mode changes and single-path
+  audits for world-writable mode, unresolved ownership, and setuid/setgid bits.
 
 - Moved Samba configuration and account administration into UserDock's own
   runtime and release builds. Samba remains optional and uses the host's tools.
 - Fixed Samba account renaming on Debian's Samba 4.17. The replacement
   account is verified before removing the old one, and the password hash is
   passed through an anonymous memory file.
+- Added an optional Samba integration test and a manually triggered GitHub
+  Actions workflow that exercise reload and rollback with real systemd in an
+  isolated Debian VM.
 
 ## 1.1.2 - 2026-09-04
 

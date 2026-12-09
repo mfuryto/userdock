@@ -4,7 +4,7 @@ UserDock is a keyboard-first terminal interface and CLI for managing local
 Linux users, groups, and optional Samba access. It is designed for fast
 operation and conservative handling of privileged access.
 
-The 1.1 release is built on Ubuntu 22.04 LTS and targets Jammy and newer
+The 1.2 release is built on Ubuntu 22.04 LTS and targets Jammy and newer
 Debian-compatible systems on x86-64.
 The account core also detects Fedora/RHEL, Arch, SUSE, Alpine, and NixOS
 families, but these platforms are not advertised as verified until their test
@@ -39,12 +39,12 @@ sudo userdock
 
 ## Install on Debian or Ubuntu
 
-Download `userdock_1.1.2_amd64.deb` from the GitHub release, then install it
+Download `userdock_1.2.0_amd64.deb` from the GitHub release, then install it
 with APT:
 
 ```bash
 sudo rm -f /usr/local/bin/userdock  # only when replacing the old standalone install
-sudo apt install ./userdock_1.1.2_amd64.deb
+sudo apt install ./userdock_1.2.0_amd64.deb
 sudo userdock
 ```
 
