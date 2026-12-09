@@ -262,11 +262,12 @@ On x86-64 Linux with Docker and `curl`, run:
 ```bash
 ./scripts/test-ubuntu-packages.sh jammy
 ./scripts/test-ubuntu-packages.sh noble
+./scripts/test-ubuntu-packages.sh resolute
 ```
 
-The `jammy` option selects Ubuntu 22.04 LTS. The `noble` option selects
-Ubuntu 24.04 LTS. The earlier `./scripts/test-jammy-packages.sh` command also
-runs the Jammy tests.
+Use `jammy` for Ubuntu 22.04 LTS, `noble` for Ubuntu 24.04 LTS, and `resolute`
+for Ubuntu 26.04 LTS. The earlier `./scripts/test-jammy-packages.sh` command
+also runs the Jammy tests.
 
 The script downloads the published AMD64 packages for UserDock 1.1.2 and
 1.2.0 and checks their pinned SHA-256 sums. Each scenario boots from a fresh
@@ -288,9 +289,9 @@ fails. The test container and VM disk are removed when the run ends.
 
 Once the workflow is on the default branch, open **Actions → Ubuntu package
 integration test → Run workflow**. Choose the branch that contains the test
-recipe and start the run. The workflow runs separate Jammy and Noble jobs, each
-with both scenarios and the two published package versions above. The regular
-push and pull request CI runs independently.
+recipe and start the run. The workflow runs separate Jammy, Noble, and Resolute
+jobs, each with both scenarios and the two published package versions above.
+The regular push and pull request CI runs independently.
 
 ## Project layout
 

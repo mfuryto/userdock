@@ -2,7 +2,7 @@ ARG UBUNTU_VERSION=22.04
 FROM ubuntu:${UBUNTU_VERSION} AS guest
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        initramfs-tools linux-image-virtual python3-minimal samba smbclient systemd-sysv \
+        initramfs-tools linux-image-virtual python3 samba smbclient systemd-sysv \
     && test -s /boot/initrd.img \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*

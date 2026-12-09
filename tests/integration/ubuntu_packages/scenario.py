@@ -210,7 +210,7 @@ def main():
     )
     case, ubuntu_version = options["userdock_case"], options["userdock_ubuntu"]
     assert case in {"clean", "upgrade"}
-    assert ubuntu_version in {"22.04", "24.04"}
+    assert ubuntu_version in {"22.04", "24.04", "26.04"}
     os_release = Path("/etc/os-release").read_text().splitlines()
     assert f'VERSION_ID="{ubuntu_version}"' in os_release and "ID=ubuntu" in os_release
     print(

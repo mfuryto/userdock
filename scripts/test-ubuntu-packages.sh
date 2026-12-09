@@ -4,7 +4,8 @@ set -eu
 case "${1:-jammy}" in
     jammy) ubuntu_version=22.04 ;;
     noble) ubuntu_version=24.04 ;;
-    *) echo "Usage: $0 [jammy|noble]" >&2; exit 2 ;;
+    resolute) ubuntu_version=26.04 ;;
+    *) echo "Usage: $0 [jammy|noble|resolute]" >&2; exit 2 ;;
 esac
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
