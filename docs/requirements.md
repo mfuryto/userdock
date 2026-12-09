@@ -10,7 +10,6 @@ defined.
 - Both TUI and CLI usage
 - Multiple Linux distributions, starting with the most widely used families
 - Debian and Ubuntu packages first, followed by other package formats
-- Future GitHub repository
 
 Access inspection and reports work locally in UserDock. Cross-project
 integration is outside the plan. JSON output is deferred.
